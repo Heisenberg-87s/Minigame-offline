@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minesweeper, Sudoku &amp; Crossword — Chess.com Dark</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-layout">
+    <!-- Far Left: Chess.com-style Game Selector Rail -->
+    <aside class="left-nav" aria-label="Game navigation">
+      <header class="brand">
+        <div class="brand-icon" id="brand-icon" aria-hidden="true">♟</div>
+        <div class="brand-text">
+          <h1 id="brand-title">MINESWEEPER</h1>
+          <p class="subtitle">Chess.com Dark</p>
+        </div>
+      </header>
+
+      <nav class="mode-switcher" aria-label="Game mode">
+        <button class="mode-btn active" data-mode="minesweeper">
+          <span class="mode-icon" aria-hidden="true">💣</span>
+          <span>Minesweeper</span>
+        </button>
+        <button class="mode-btn" data-mode="sudoku">
+          <span class="mode-icon" aria-hidden="true">▦</span>
+          <span>Sudoku</span>
+        </button>
+        <button class="mode-btn" data-mode="crossword">
+          <span class="mode-icon" aria-hidden="true">✎</span>
+          <span>Crossword</span>
+        </button>
+        <button class="mode-btn" data-mode="iq180">
+          <span class="mode-icon" aria-hidden="true">🧮</span>
+          <span>180 IQ / 24</span>
+        </button>
+
+        <div class="nav-group" id="chess-nav-group">
+          <button class="nav-group-btn" id="chess-group-btn" type="button" aria-expanded="false">
+            <span class="mode-icon" aria-hidden="true">♞</span>
+            <span>Chess</span>
+            <span class="nav-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-submenu hidden" id="chess-submenu">
+            <button class="mode-btn sub-btn" data-mode="chess-bots">
+              <span class="mode-icon" aria-hidden="true">🤖</span>
+              <span>Play Bots</span>
+            </button>
+            <button class="mode-btn sub-btn" data-mode="chess-puzzles">
+              <span class="mode-icon" aria-hidden="true">🧩</span>
+              <span>Puzzles</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Center: Full Play Area -->
+    <section class="play-area" aria-label="Game board area">
+      <!-- Minesweeper Board -->
+      <div class="board-wrapper" id="board-wrapper">
+        <div class="board-scroll" id="board-scroll">
+          <div class="board" id="board" role="grid" aria-label="Minesweeper grid"></div>
+        </div>
+
+        <div class="overlay hidden" id="game-overlay" aria-live="polite">
+          <div class="overlay-card">
+            <h2 id="overlay-title">YOU WIN</h2>
+            <p id="overlay-desc">Cleared in 42s</p>
+            <button class="chess-btn" id="overlay-retry-btn">Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sudoku Board -->
+      <div class="board-wrapper hidden" id="sudoku-wrapper">
+        <div class="sudoku-board" id="sudoku-board" role="grid" aria-label="Sudoku 9x9 grid"></div>
+
+        <div class="overlay hidden" id="sudoku-overlay" aria-live="polite">
+          <div class="overlay-card win">
+            <h2 id="sudoku-overlay-title">PUZZLE SOLVED</h2>
+            <p id="sudoku-overlay-desc">Solved in 120s</p>
+            <button class="chess-btn" id="sudoku-overlay-retry-btn">Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Crossword Board -->
+      <div class="board-wrapper hidden" id="cw-wrapper">
+        <div class="cw-board" id="cw-board" role="grid" aria-label="Crossword grid"></div>
+
+        <div class="overlay hidden" id="cw-overlay" aria-live="polite">
+          <div class="overlay-card win">
+            <h2 id="cw-overlay-title">PUZZLE COMPLETE</h2>
+            <p id="cw-overlay-desc">Solved in 95s</p>
+            <button class="chess-btn" id="cw-overlay-retry-btn">Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 180 IQ / 24 Game Play Area -->
+      <div class="board-wrapper hidden" id="iq-wrapper">
+        <div class="iq-stage">
+          <div class="iq-target-box">
+            <span class="iq-target-label">TARGET</span>
+            <span class="iq-target-value mono" id="iq-target-display">24</span>
+          </div>
+
+          <div class="iq-expr-box">
+            <div class="iq-expr-display mono" id="iq-expr-display">
+              <span class="iq-placeholder">Click numbers &amp; operators...</span>
+            </div>
+            <div class="iq-eval-preview mono" id="iq-eval-preview">= ?</div>
+          </div>
+
+          <div class="iq-tiles" id="iq-tiles" aria-label="Available number tiles"></div>
+
+          <div class="iq-operators" id="iq-operators" aria-label="Operators">
+            <button class="iq-op-btn mono" data-op="+">+</button>
+            <button class="iq-op-btn mono" data-op="-">−</button>
+            <button class="iq-op-btn mono" data-op="*">×</button>
+            <button class="iq-op-btn mono" data-op="/">÷</button>
+            <button class="iq-op-btn mono" data-op="^" title="Power (x^y)">xʸ</button>
+            <button class="iq-op-btn mono" data-op="!" title="Factorial (n!)">n!</button>
+            <button class="iq-op-btn mono" data-op="√" title="Square Root (√x) [Key: R]">√</button>
+            <button class="iq-op-btn mono" data-op="Σ" title="Sigma 1..n (Σn) [Key: S]">Σ</button>
+            <button class="iq-op-btn mono" data-op="(">(</button>
+            <button class="iq-op-btn mono" data-op=")">)</button>
+            <button class="iq-op-btn iq-op-action" id="iq-backspace-btn" title="Backspace">⌫</button>
+            <button class="iq-op-btn iq-op-action" id="iq-clear-btn" title="Clear">CLR</button>
+          </div>
+
+          <div class="iq-feedback mono hidden" id="iq-feedback"></div>
+
+          <div class="iq-submit-row">
+            <button class="chess-btn iq-submit-btn" id="iq-submit-btn">Check Answer</button>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="iq-overlay" aria-live="polite">
+          <div class="overlay-card win">
+            <h2 id="iq-overlay-title">EXACT MATCH!</h2>
+            <p id="iq-overlay-desc">Solved in 18s</p>
+            <button class="chess-btn" id="iq-overlay-next-btn">Next Puzzle</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chess Board Area (Shared by Play Bots & Puzzles) -->
+      <div class="board-wrapper hidden" id="chess-wrapper">
+        <div class="chess-stage">
+          <div class="eval-bar-wrap" id="chess-eval-wrap" aria-label="Evaluation bar">
+            <div class="eval-bar">
+              <div class="eval-fill-white" id="chess-eval-fill" style="height: 50%;"></div>
+            </div>
+            <span class="eval-score mono" id="chess-eval-score">0.0</span>
+          </div>
+
+          <div class="chess-board-col">
+            <div class="chess-player-bar" id="chess-top-bar">
+              <div class="player-info">
+                <span class="player-avatar" id="chess-top-avatar">🤖</span>
+                <div>
+                  <span class="player-name" id="chess-top-name">Bot</span>
+                  <span class="player-elo mono" id="chess-top-elo">800</span>
+                </div>
+                <span class="player-captured" id="chess-top-cap"></span>
+              </div>
+              <div class="player-clock mono" id="chess-top-clock">--:--</div>
+            </div>
+
+            <div class="chess-board-outer">
+              <div class="chess-rank-gutter mono" id="chess-rank-gutter" aria-hidden="true"></div>
+              <div class="chess-board-frame">
+                <div class="chess-board" id="chess-board" role="grid" aria-label="Chess board"></div>
+
+                <!-- Pawn Promotion Modal -->
+                <div class="promo-modal hidden" id="chess-promo-modal" aria-label="Choose promotion piece">
+                  <div class="promo-card">
+                    <button class="promo-btn" data-promo="q" title="Queen"></button>
+                    <button class="promo-btn" data-promo="r" title="Rook"></button>
+                    <button class="promo-btn" data-promo="b" title="Bishop"></button>
+                    <button class="promo-btn" data-promo="n" title="Knight"></button>
+                  </div>
+                </div>
+
+                <!-- Game Over Overlay (Bots) -->
+                <div class="overlay hidden" id="chess-overlay" aria-live="polite">
+                  <div class="overlay-card" id="chess-overlay-card">
+                    <h2 id="chess-overlay-title">CHECKMATE</h2>
+                    <p id="chess-overlay-desc">You won (+16 Elo)</p>
+                    <button class="chess-btn" id="chess-overlay-retry-btn">Play Again</button>
+                  </div>
+                </div>
+              </div>
+              <div class="chess-corner-spacer" aria-hidden="true"></div>
+              <div class="chess-file-gutter mono" id="chess-file-gutter" aria-hidden="true"></div>
+            </div>
+
+            <div class="chess-player-bar" id="chess-bottom-bar">
+              <div class="player-info">
+                <span class="player-avatar" id="chess-bottom-avatar">👤</span>
+                <div>
+                  <span class="player-name" id="chess-bottom-name">RIOT</span>
+                  <span class="player-elo mono" id="chess-bottom-elo">800</span>
+                </div>
+                <span class="player-captured" id="chess-bottom-cap"></span>
+              </div>
+              <div class="player-clock mono" id="chess-bottom-clock">--:--</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Sidebar UI -->
+    <aside class="sidebar" aria-label="Game controls and stats">
+      <!-- ================= MINESWEEPER SIDEBAR ================= -->
+      <div class="sidebar-group" id="ms-sidebar">
+        <section class="panel hud-card" aria-label="Minesweeper status">
+          <div class="hud-stat">
+            <span class="hud-label">MINES</span>
+            <span class="hud-value mono" id="mines-left">010</span>
+          </div>
+
+          <button class="reset-btn" id="reset-btn" title="New Game" aria-label="New Game">
+            <span id="reset-face">🙂</span>
+          </button>
+
+          <div class="hud-stat">
+            <span class="hud-label">TIME</span>
+            <span class="hud-value mono" id="timer">000</span>
+          </div>
+        </section>
+
+        <section class="panel control-card" aria-label="Minesweeper difficulty">
+          <h2 class="section-title">DIFFICULTY</h2>
+          <nav class="difficulty-tabs">
+            <button class="diff-btn active" data-diff="easy">
+              <span>Easy</span>
+              <small class="mono">9×9</small>
+            </button>
+            <button class="diff-btn" data-diff="medium">
+              <span>Medium</span>
+              <small class="mono">16×16</small>
+            </button>
+            <button class="diff-btn" data-diff="hard">
+              <span>Hard</span>
+              <small class="mono">30×16</small>
+            </button>
+            <button class="diff-btn" data-diff="custom" id="custom-toggle-btn">
+              <span>Custom</span>
+              <small class="mono">⚙</small>
+            </button>
+          </nav>
+
+          <div class="custom-bar hidden" id="custom-bar">
+            <div class="custom-inputs">
+              <label class="input-group">
+                <span>Rows (5–30)</span>
+                <input type="number" id="custom-rows" min="5" max="30" value="12">
+              </label>
+              <label class="input-group">
+                <span>Cols (5–40)</span>
+                <input type="number" id="custom-cols" min="5" max="40" value="20">
+              </label>
+              <label class="input-group">
+                <span>Mines</span>
+                <input type="number" id="custom-mines" min="1" max="231" value="40">
+              </label>
+            </div>
+            <div class="custom-actions">
+              <span class="custom-hint" id="custom-hint">Max mines: 231</span>
+              <button class="chess-btn full-width" id="apply-custom-btn">Apply &amp; Start</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel stats-card" aria-label="Minesweeper statistics">
+          <div class="stats-header">
+            <h2 class="section-title">STATISTICS</h2>
+            <button class="ghost-btn" id="reset-stats-btn">Reset</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Easy Best</span>
+              <span class="stat-val mono" id="best-easy">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Medium Best</span>
+              <span class="stat-val mono" id="best-medium">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Hard Best</span>
+              <span class="stat-val mono" id="best-hard">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Win Rate</span>
+              <span class="stat-val mono" id="win-rate">0% (0/0)</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="sidebar-footer">
+          <button class="chess-btn full-width" id="new-game-btn">New Game</button>
+        </div>
+      </div>
+
+      <!-- ================= SUDOKU SIDEBAR ================= -->
+      <div class="sidebar-group hidden" id="sudoku-sidebar">
+        <section class="panel hud-card" aria-label="Sudoku status">
+          <div class="hud-stat">
+            <span class="hud-label">MISTAKES</span>
+            <span class="hud-value mono" id="sudoku-mistakes">0</span>
+          </div>
+
+          <div class="hud-stat">
+            <span class="hud-label">LEFT</span>
+            <span class="hud-value mono" id="sudoku-remaining">45</span>
+          </div>
+
+          <div class="hud-stat">
+            <span class="hud-label">TIME</span>
+            <span class="hud-value mono" id="sudoku-timer">000</span>
+          </div>
+        </section>
+
+        <section class="panel control-card" aria-label="Sudoku difficulty">
+          <h2 class="section-title">DIFFICULTY</h2>
+          <nav class="difficulty-tabs sudoku-diff-tabs">
+            <button class="s-diff-btn active" data-sdiff="easy">Easy</button>
+            <button class="s-diff-btn" data-sdiff="medium">Medium</button>
+            <button class="s-diff-btn" data-sdiff="hard">Hard</button>
+          </nav>
+        </section>
+
+        <section class="panel control-card" aria-label="Sudoku input pad">
+          <div class="tools-row">
+            <button class="tool-btn" id="sudoku-notes-btn" title="Toggle Notes (N)">
+              <span>Notes</span>
+              <small class="mono" id="notes-state">OFF</small>
+            </button>
+            <button class="tool-btn" id="sudoku-hint-btn" title="Reveal Hint">
+              <span>Hint</span>
+              <small class="mono">💡</small>
+            </button>
+            <button class="tool-btn" id="sudoku-erase-btn" title="Erase Cell (Backspace)">
+              <span>Erase</span>
+              <small class="mono">⌫</small>
+            </button>
+          </div>
+
+          <div class="numpad" id="sudoku-numpad" aria-label="Number pad">
+            <button class="num-btn mono" data-num="1">1</button>
+            <button class="num-btn mono" data-num="2">2</button>
+            <button class="num-btn mono" data-num="3">3</button>
+            <button class="num-btn mono" data-num="4">4</button>
+            <button class="num-btn mono" data-num="5">5</button>
+            <button class="num-btn mono" data-num="6">6</button>
+            <button class="num-btn mono" data-num="7">7</button>
+            <button class="num-btn mono" data-num="8">8</button>
+            <button class="num-btn mono" data-num="9">9</button>
+          </div>
+        </section>
+
+        <section class="panel stats-card" aria-label="Sudoku statistics">
+          <div class="stats-header">
+            <h2 class="section-title">STATISTICS</h2>
+            <button class="ghost-btn" id="sudoku-reset-stats-btn">Reset</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Easy Best</span>
+              <span class="stat-val mono" id="s-best-easy">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Medium Best</span>
+              <span class="stat-val mono" id="s-best-medium">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Hard Best</span>
+              <span class="stat-val mono" id="s-best-hard">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Solved</span>
+              <span class="stat-val mono" id="s-solved-count">0</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="sidebar-footer">
+          <button class="chess-btn full-width" id="sudoku-new-game-btn">New Puzzle</button>
+        </div>
+      </div>
+
+      <!-- ================= CROSSWORD SIDEBAR ================= -->
+      <div class="sidebar-group hidden" id="cw-sidebar">
+        <section class="panel hud-card" aria-label="Crossword status">
+          <div class="hud-stat">
+            <span class="hud-label">WORDS</span>
+            <span class="hud-value mono" id="cw-words-left">0/0</span>
+          </div>
+
+          <div class="hud-stat">
+            <span class="hud-label">LETTERS</span>
+            <span class="hud-value mono" id="cw-letters-left">0</span>
+          </div>
+
+          <div class="hud-stat">
+            <span class="hud-label">TIME</span>
+            <span class="hud-value mono" id="cw-timer">000</span>
+          </div>
+        </section>
+
+        <section class="panel control-card" aria-label="Crossword difficulty">
+          <h2 class="section-title">DIFFICULTY</h2>
+          <nav class="difficulty-tabs sudoku-diff-tabs">
+            <button class="cw-diff-btn active" data-cwdiff="easy">Easy</button>
+            <button class="cw-diff-btn" data-cwdiff="medium">Medium</button>
+            <button class="cw-diff-btn" data-cwdiff="hard">Hard</button>
+          </nav>
+        </section>
+
+        <section class="panel cw-clue-banner" aria-label="Active clue">
+          <span class="cw-active-tag mono" id="cw-active-tag">1 ACROSS</span>
+          <p class="cw-active-text" id="cw-active-text">Select a cell to start</p>
+        </section>
+
+        <section class="panel control-card" aria-label="Crossword tools">
+          <div class="tools-row" style="margin-bottom: 0;">
+            <button class="tool-btn" id="cw-check-btn" title="Check Board">
+              <span>Check</span>
+              <small class="mono">✓</small>
+            </button>
+            <button class="tool-btn" id="cw-hint-btn" title="Reveal Letter">
+              <span>Hint</span>
+              <small class="mono">💡</small>
+            </button>
+            <button class="tool-btn" id="cw-reveal-word-btn" title="Reveal Active Word">
+              <span>Word</span>
+              <small class="mono">🔓</small>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel cw-clues-panel" aria-label="Crossword clues">
+          <div class="cw-clues-group">
+            <h2 class="section-title">ACROSS</h2>
+            <ul class="cw-clues-list" id="cw-across-list"></ul>
+          </div>
+          <div class="cw-clues-group">
+            <h2 class="section-title">DOWN</h2>
+            <ul class="cw-clues-list" id="cw-down-list"></ul>
+          </div>
+        </section>
+
+        <section class="panel stats-card" aria-label="Crossword statistics">
+          <div class="stats-header">
+            <h2 class="section-title">STATISTICS</h2>
+            <button class="ghost-btn" id="cw-reset-stats-btn">Reset</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Easy Best</span>
+              <span class="stat-val mono" id="cw-best-easy">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Medium Best</span>
+              <span class="stat-val mono" id="cw-best-medium">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Hard Best</span>
+              <span class="stat-val mono" id="cw-best-hard">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Solved</span>
+              <span class="stat-val mono" id="cw-solved-count">0</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="sidebar-footer">
+          <button class="chess-btn full-width" id="cw-new-game-btn">New Puzzle</button>
+        </div>
+      </div>
+
+      <!-- ================= 180 IQ / 24 GAME SIDEBAR ================= -->
+      <div class="sidebar-group hidden" id="iq-sidebar">
+        <section class="panel hud-card" aria-label="180 IQ status">
+          <div class="hud-stat">
+            <span class="hud-label">STREAK</span>
+            <span class="hud-value mono" id="iq-streak">0</span>
+          </div>
+
+          <div class="hud-stat">
+            <span class="hud-label">USED</span>
+            <span class="hud-value mono" id="iq-used">0/4</span>
+          </div>
+
+          <div class="hud-stat">
+            <span class="hud-label">TIME</span>
+            <span class="hud-value mono" id="iq-timer">000</span>
+          </div>
+        </section>
+
+        <section class="panel control-card" aria-label="180 IQ mode">
+          <h2 class="section-title">GAME MODE</h2>
+          <nav class="difficulty-tabs sudoku-diff-tabs">
+            <button class="iq-mode-btn active" data-iqmode="game24">24 Game</button>
+            <button class="iq-mode-btn" data-iqmode="iq180">180 IQ</button>
+            <button class="iq-mode-btn" data-iqmode="custom">Custom</button>
+          </nav>
+
+          <div class="custom-bar hidden" id="iq-custom-bar">
+            <div class="iq-custom-grid">
+              <label class="input-group">
+                <span>Numbers (comma or space)</span>
+                <input type="text" id="iq-custom-nums" value="3, 3, 8, 8" placeholder="e.g. 3, 3, 8, 8">
+              </label>
+              <label class="input-group">
+                <span>Target</span>
+                <input type="number" id="iq-custom-target" value="24">
+              </label>
+            </div>
+            <div class="custom-actions">
+              <span class="custom-hint" id="iq-custom-status">Enter 2–6 numbers and target</span>
+              <button class="chess-btn full-width" id="iq-apply-custom-btn">Apply &amp; Play</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel control-card" aria-label="180 IQ tools">
+          <div class="tools-row" style="margin-bottom: 0; grid-template-columns: 1fr 1fr;">
+            <button class="tool-btn" id="iq-hint-btn" title="Show one valid solution">
+              <span>Show Solution</span>
+              <small class="mono">💡</small>
+            </button>
+            <button class="tool-btn" id="iq-skip-btn" title="Skip to new puzzle">
+              <span>Skip Puzzle</span>
+              <small class="mono">⏭</small>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel iq-solution-panel hidden" id="iq-solution-panel" aria-label="Solution">
+          <h2 class="section-title">SOLUTION</h2>
+          <p class="iq-solution-text mono" id="iq-solution-text"></p>
+        </section>
+
+        <section class="panel stats-card" aria-label="180 IQ statistics">
+          <div class="stats-header">
+            <h2 class="section-title">STATISTICS</h2>
+            <button class="ghost-btn" id="iq-reset-stats-btn">Reset</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">24 Best</span>
+              <span class="stat-val mono" id="iq-best-24">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">180 IQ Best</span>
+              <span class="stat-val mono" id="iq-best-180">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Best Streak</span>
+              <span class="stat-val mono" id="iq-best-streak">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Solved</span>
+              <span class="stat-val mono" id="iq-solved-count">0</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="sidebar-footer">
+          <button class="chess-btn full-width" id="iq-new-game-btn">New Puzzle</button>
+        </div>
+      </div>
+
+      <!-- ================= CHESS PLAY BOTS SIDEBAR ================= -->
+      <div class="sidebar-group hidden" id="chess-bots-sidebar">
+        <section class="panel hud-card" aria-label="Player chess rating">
+          <div class="hud-stat">
+            <span class="hud-label">YOUR ELO</span>
+            <span class="hud-value mono" id="cb-player-elo">800</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">RECORD (W/D/L)</span>
+            <span class="hud-value mono" style="font-size: 1.05rem;" id="cb-record">0/0/0</span>
+          </div>
+          <button class="ghost-btn" id="cb-reset-elo-btn" title="Reset Chess Elo">Reset</button>
+        </section>
+
+        <section class="panel control-card" aria-label="Choose bot">
+          <div class="stats-header">
+            <h2 class="section-title">SELECT BOT (19)</h2>
+            <span class="mono" id="cb-engine-badge" style="font-size: 0.7rem; color: var(--text-muted);">JS Engine</span>
+          </div>
+          <div class="bot-search-wrap">
+            <input type="search" id="cb-bot-search" class="bot-search-input" placeholder="Search bot, tier, or Elo..." aria-label="Search bots">
+          </div>
+          <div class="bot-list" id="cb-bot-list"></div>
+        </section>
+
+        <section class="panel control-card" aria-label="Match options">
+          <div class="chess-setup-row">
+            <div>
+              <h2 class="section-title">PLAY AS</h2>
+              <div class="pill-group" id="cb-side-group">
+                <button class="pill-btn active" data-side="w">White</button>
+                <button class="pill-btn" data-side="r">Rand</button>
+                <button class="pill-btn" data-side="b">Black</button>
+              </div>
+            </div>
+            <div>
+              <h2 class="section-title">CLOCK</h2>
+              <div class="pill-group" id="cb-time-group">
+                <button class="pill-btn active" data-time="0">Off</button>
+                <button class="pill-btn" data-time="180">3m</button>
+                <button class="pill-btn" data-time="600">10m</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel chess-moves-panel" aria-label="Move history">
+          <div class="stats-header">
+            <h2 class="section-title">MOVES</h2>
+            <div style="display: flex; gap: 6px;">
+              <button class="ghost-btn chess-sound-toggle" id="cb-sound-btn" title="Toggle Sound">🔊</button>
+              <button class="ghost-btn" id="cb-flip-btn" title="Flip Board">⇅ Flip</button>
+            </div>
+          </div>
+          <div class="chess-moves-list mono" id="cb-moves-list"></div>
+        </section>
+
+        <div class="sidebar-footer chess-actions-row">
+          <button class="ghost-btn chess-resign-btn" id="cb-resign-btn">Resign</button>
+          <button class="chess-btn" style="flex: 1;" id="cb-new-game-btn">New Match</button>
+        </div>
+      </div>
+
+      <!-- ================= CHESS PUZZLES SIDEBAR ================= -->
+      <div class="sidebar-group hidden" id="chess-puzzles-sidebar">
+        <section class="panel hud-card" aria-label="Puzzle Elo">
+          <div class="hud-stat">
+            <span class="hud-label">PUZZLE ELO</span>
+            <span class="hud-value mono" id="cp-elo">800</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">STREAK</span>
+            <span class="hud-value mono" id="cp-streak">0</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">SOLVED</span>
+            <span class="hud-value mono" id="cp-solved">0</span>
+          </div>
+        </section>
+
+        <section class="panel cp-info-card" aria-label="Current puzzle info">
+          <div class="cp-turn-row">
+            <span class="cp-turn-dot" id="cp-turn-dot"></span>
+            <strong id="cp-turn-text">White to Move</strong>
+            <span class="cp-puzzle-rating mono" id="cp-puzzle-elo">Elo 800</span>
+          </div>
+          <p class="cp-theme" id="cp-theme">Theme: Back Rank Mate</p>
+          <div class="cp-status mono hidden" id="cp-status"></div>
+        </section>
+
+        <section class="panel control-card" aria-label="Puzzle tools">
+          <div class="tools-row" style="margin-bottom: 0;">
+            <button class="tool-btn" id="cp-hint-btn" title="Show Hint">
+              <span>Hint</span>
+              <small class="mono">💡</small>
+            </button>
+            <button class="tool-btn" id="cp-retry-btn" title="Retry / Reset Puzzle">
+              <span>Retry</span>
+              <small class="mono">↺</small>
+            </button>
+            <button class="tool-btn" id="cp-solution-btn" title="Show Solution">
+              <span>Solution</span>
+              <small class="mono">👁</small>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel stats-card" aria-label="Puzzle statistics">
+          <div class="stats-header">
+            <h2 class="section-title">PUZZLE STATS</h2>
+            <button class="ghost-btn" id="cp-reset-elo-btn">Reset</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Best Elo</span>
+              <span class="stat-val mono" id="cp-best-elo">800</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Best Streak</span>
+              <span class="stat-val mono" id="cp-best-streak">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Accuracy</span>
+              <span class="stat-val mono" id="cp-accuracy">0%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Attempts</span>
+              <span class="stat-val mono" id="cp-attempts">0</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="sidebar-footer chess-actions-row">
+          <button class="ghost-btn chess-sound-toggle" id="cp-sound-btn" title="Toggle Sound">🔊</button>
+          <button class="ghost-btn" id="cp-flip-btn" title="Flip Board">⇅ Flip</button>
+          <button class="chess-btn" style="flex: 1;" id="cp-next-btn">Next Puzzle</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="script.js"></script>
+  <script src="sudoku.js"></script>
+  <script src="crossword.js"></script>
+  <script src="iq180.js"></script>
+  <script src="chess-engine.js"></script>
+  <script src="chess-stockfish.js"></script>
+  <script src="chess-puzzles.js"></script>
+  <script src="chess-ui.js"></script>
+</body>
+</html>
